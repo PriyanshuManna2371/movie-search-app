@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import "./App.css";
 
@@ -27,23 +27,8 @@ function App() {
     localStorage.setItem("favorites", JSON.stringify(favorites));
   }, [favorites]);
 
-  // Movie search with debouncing
-  useEffect(() => {
-    if (showFavorites || !query.trim()) {
-      setMovies([]);
-      setTotalResults(0);
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      searchMovies(query, page);
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, [query, page, showFavorites]);
-
   // Search movies
-  const searchMovies = async (title, currentPage) => {
+  const searchMovies = useCallback(async (title, currentPage) => {
     setLoading(true);
     setError("");
 
@@ -65,13 +50,30 @@ function App() {
         setTotalResults(0);
         setError(response.data.Error || "No movies found.");
       }
-    } catch (err) {
+    } catch {
       setMovies([]);
       setError("Unable to connect to the movie server.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  // Movie search with debouncing
+  useEffect(() => {
+    if (showFavorites || !query.trim()) {
+      const timer = setTimeout(() => {
+        setMovies([]);
+        setTotalResults(0);
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+
+    const timer = setTimeout(() => {
+      searchMovies(query, page);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [query, page, showFavorites, searchMovies]);
 
   // Get movie details
   const getMovieDetails = async (id) => {
